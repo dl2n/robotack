@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Robotack.App/Robotack.App.csproj">
+      <Platform Project="x86" />
+    </Project>
+    <Project Path="src/Robotack.Engine/Robotack.Engine.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Robotack.Engine.Tests/Robotack.Engine.Tests.csproj" />
+  </Folder>
+</Solution>
