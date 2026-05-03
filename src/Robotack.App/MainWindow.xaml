@@ -46,6 +46,7 @@
                     <TextBlock FontFamily="Consolas" FontSize="18" Foreground="#99FFFFFF" Margin="0,10,0,0">
                         <Run Text="  t      Teleport" /><LineBreak />
                         <Run x:Name="ShootHelpRun" Text="  [Shift] Shoot" /><LineBreak />
+                        <Run Text="  [Shift] . Freeze" /><LineBreak />
                         <Run Text="  \      Show/Hide Help" />
                     </TextBlock>
                 </StackPanel>

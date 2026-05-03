@@ -166,6 +166,13 @@ public sealed partial class MainWindow : Window
         if (direction is null)
             return;
 
+        if (shiftHeld && direction == Direction.Stay)
+        {
+            // Shift+. = Freeze: auto-stand until level complete or player dies
+            AnimateFreeze();
+            return;
+        }
+
         if (shiftHeld && direction != Direction.Stay)
         {
             if (_game.ShotsRemaining > 0)
@@ -227,6 +234,40 @@ public sealed partial class MainWindow : Window
         Canvas.SetLeft(dot, _offsetX + firstPos.X * cs + dotOffset);
         Canvas.SetTop(dot, _offsetY + firstPos.Y * cs + dotOffset);
         stepIndex = 1;
+        timer.Start();
+    }
+
+    private void AnimateFreeze()
+    {
+        _animating = true;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+
+        timer.Tick += (_, _) =>
+        {
+            _game.TryPlayerMove(Direction.Stay);
+            UpdateStatusBar();
+            Render();
+
+            if (_game.IsGameOver || _game.IsLevelComplete)
+            {
+                timer.Stop();
+                _animating = false;
+                AfterMove();
+            }
+        };
+
+        // Execute the first stand immediately
+        _game.TryPlayerMove(Direction.Stay);
+        UpdateStatusBar();
+        Render();
+
+        if (_game.IsGameOver || _game.IsLevelComplete)
+        {
+            _animating = false;
+            AfterMove();
+            return;
+        }
+
         timer.Start();
     }
 
