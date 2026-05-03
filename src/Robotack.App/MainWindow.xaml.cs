@@ -95,10 +95,10 @@ public sealed partial class MainWindow : Window
         bool shiftHeld = shiftState.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
         Direction? direction = MapKeyToDirection(e.Key);
-        if (direction is null || direction == Direction.Stay)
+        if (direction is null)
             return;
 
-        if (shiftHeld)
+        if (shiftHeld && direction != Direction.Stay)
         {
             if (_game.ShotsRemaining > 0)
             {
