@@ -75,6 +75,8 @@ public sealed partial class MainWindow : Window
 
     private void RecalcLayout()
     {
+        if (_game is null) return;
+
         double availW = GameCanvas.ActualWidth;
         double availH = GameCanvas.ActualHeight;
         if (availW <= 0 || availH <= 0) return;
