@@ -23,6 +23,9 @@ public record LevelConfig
     /// <summary>Number of teleports available per level.</summary>
     public int TeleportsPerLevel { get; init; } = 3;
 
+    /// <summary>Number of shots available per level.</summary>
+    public int ShotsPerLevel { get; init; } = 1;
+
     /// <summary>Number of lives the player starts with.</summary>
     public int StartingLives { get; init; } = 3;
 

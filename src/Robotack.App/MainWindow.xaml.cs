@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     private GameState _game = null!;
     private readonly LevelConfig _config = LevelConfig.Default;
     private bool _helpVisible = true;
+    private bool _animating; // true while shot animation is in progress
 
     // Computed on each resize
     private double _cellSize;
@@ -60,6 +61,8 @@ public sealed partial class MainWindow : Window
 
     private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
+        if (_animating) return; // ignore input during shot animation
+
         // Backslash toggles help box
         if (e.Key == (VirtualKey)0xDC)
         {
@@ -87,12 +90,63 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Movement
+        // Check for Shift+directional = shoot
+        var shiftState = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift);
+        bool shiftHeld = shiftState.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+
         Direction? direction = MapKeyToDirection(e.Key);
-        if (direction is not null && _game.TryPlayerMove(direction.Value))
+        if (direction is null || direction == Direction.Stay)
+            return;
+
+        if (shiftHeld)
         {
-            AfterMove();
+            if (_game.ShotsRemaining > 0)
+            {
+                var shotResult = _game.TryShoot(direction.Value);
+                if (shotResult is not null && shotResult.Path.Count > 0)
+                {
+                    _ = AnimateShotAsync(shotResult);
+                    return;
+                }
+                AfterMove();
+            }
         }
+        else
+        {
+            if (_game.TryPlayerMove(direction.Value))
+                AfterMove();
+        }
+    }
+
+    private async System.Threading.Tasks.Task AnimateShotAsync(ShotResult shot)
+    {
+        _animating = true;
+        double cs = _cellSize;
+        double dotSize = cs / 2;
+        double dotOffset = (cs - dotSize) / 2;
+
+        var dot = new Ellipse
+        {
+            Width = dotSize,
+            Height = dotSize,
+            Fill = new SolidColorBrush(Colors.Yellow),
+        };
+        GameCanvas.Children.Add(dot);
+
+        foreach (var pos in shot.Path)
+        {
+            Canvas.SetLeft(dot, _offsetX + pos.X * cs + dotOffset);
+            Canvas.SetTop(dot, _offsetY + pos.Y * cs + dotOffset);
+            await System.Threading.Tasks.Task.Delay(150);
+        }
+
+        if (shot.HitPosition is not null)
+            await System.Threading.Tasks.Task.Delay(100);
+
+        GameCanvas.Children.Remove(dot);
+        _animating = false;
+
+        AfterMove();
     }
 
     private void AfterMove()
@@ -132,6 +186,7 @@ public sealed partial class MainWindow : Window
         LivesText.Text = $"Lives: {_game.Lives}";
         LevelText.Text = $"Level: {_game.Level}";
         TeleportsText.Text = $"Teleports: {_game.TeleportsRemaining}";
+        ShotsText.Text = $"Shots: {_game.ShotsRemaining}";
     }
 
     private void Render()

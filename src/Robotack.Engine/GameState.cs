@@ -19,6 +19,7 @@ public class GameState
     public int Lives { get; private set; }
     public int Level { get; private set; }
     public int TeleportsRemaining { get; private set; }
+    public int ShotsRemaining { get; private set; }
     public bool IsGameOver => Lives <= 0;
     public bool IsLevelComplete => _robots.Count == 0;
 
@@ -40,6 +41,7 @@ public class GameState
         Board.Clear();
         PlayerPosition = Board.Center;
         TeleportsRemaining = _config.TeleportsPerLevel;
+        ShotsRemaining = _config.ShotsPerLevel;
 
         int robotCount = _config.RobotCountForLevel(level);
         _robots = _levelGen.GenerateRobotPositions(Board, PlayerPosition, robotCount, _config.MinSpawnDistance);
@@ -88,6 +90,65 @@ public class GameState
         return true;
     }
 
+    /// <summary>
+    /// Fires a shot in the given direction. Returns the shot result with the path
+    /// for animation, or null if the shot couldn't be fired.
+    /// </summary>
+    public ShotResult? TryShoot(Direction direction)
+    {
+        if (IsGameOver || ShotsRemaining <= 0 || direction == Direction.Stay)
+            return null;
+
+        ShotsRemaining--;
+
+        var delta = direction.Delta();
+        var path = new List<Position>();
+        var current = PlayerPosition;
+
+        Position? hitPos = null;
+        bool hitRobot = false;
+
+        var robotSet = new HashSet<Position>(_robots);
+
+        while (true)
+        {
+            current = current + delta;
+
+            if (!Board.InBounds(current))
+                break;
+
+            path.Add(current);
+
+            // Check for robot hit
+            if (robotSet.Contains(current))
+            {
+                hitPos = current;
+                hitRobot = true;
+                break;
+            }
+
+            // Check for obstacle or junk pile hit
+            if (Board[current] != CellType.Empty)
+            {
+                hitPos = current;
+                break;
+            }
+        }
+
+        // Apply shot effect
+        if (hitRobot && hitPos is not null)
+        {
+            _robots.Remove(hitPos.Value);
+            Board.PlaceJunkPile(hitPos.Value);
+            Score++;
+        }
+
+        // Shooting consumes the turn — robots move
+        ExecuteRobotTurn();
+
+        return new ShotResult(path, hitPos, hitRobot);
+    }
+
     private void ExecuteRobotTurn()
     {
         var result = GameRules.ResolveTurn(Board, PlayerPosition, _robots);
@@ -123,3 +184,11 @@ public class GameState
         return empty;
     }
 }
+
+/// <summary>
+/// Result of firing a shot, including the path for animation.
+/// </summary>
+public record ShotResult(
+    List<Position> Path,
+    Position? HitPosition,
+    bool HitRobot);
