@@ -10,15 +10,19 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Status Bar -->
+        <!-- Status Bar — difficulty left, stats centered -->
         <Border Grid.Row="0" Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}" Padding="12,10">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="32">
-                <TextBlock x:Name="ScoreText" Text="Score: 0" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="LivesText" Text="Lives: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="LevelText" Text="Level: 1" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="TeleportsText" Text="Teleports: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="ShotsText" Text="Shots: 1" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
-            </StackPanel>
+            <Grid>
+                <TextBlock x:Name="DifficultyText" Text="Normal" FontSize="18" Foreground="#99FFFFFF"
+                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="32">
+                    <TextBlock x:Name="ScoreText" Text="Score: 0" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LivesText" Text="Lives: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LevelText" Text="Level: 1" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TeleportsText" Text="Teleports: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock x:Name="ShotsText" Text="Shots: 1" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
         </Border>
 
         <!-- Game Board Area -->
@@ -41,7 +45,7 @@
                     </TextBlock>
                     <TextBlock FontFamily="Consolas" FontSize="18" Foreground="#99FFFFFF" Margin="0,10,0,0">
                         <Run Text="  t      Teleport" /><LineBreak />
-                        <Run Text="  [Shift] Shoot" /><LineBreak />
+                        <Run x:Name="ShootHelpRun" Text="  [Shift] Shoot" /><LineBreak />
                         <Run Text="  \      Show/Hide Help" />
                     </TextBlock>
                 </StackPanel>
@@ -61,11 +65,49 @@
                                FontWeight="Bold"
                                Foreground="White"
                                HorizontalTextAlignment="Center" />
-                    <TextBlock Text="Press R to restart"
+                    <TextBlock Text="R to replay"
                                FontSize="18"
                                Foreground="#AAFFFFFF"
                                HorizontalTextAlignment="Center"
                                Margin="0,24,0,0" />
+                    <TextBlock Text="E / N / H to change difficulty"
+                               FontSize="16"
+                               Foreground="#88FFFFFF"
+                               HorizontalTextAlignment="Center"
+                               Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Difficulty Selector Overlay (centered, lower third) -->
+            <Border x:Name="DifficultyOverlay"
+                    Background="#CC1a1a2e"
+                    CornerRadius="12"
+                    Padding="48,32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Margin="0,100,0,0">
+                <StackPanel HorizontalAlignment="Center" Spacing="20">
+                    <TextBlock Text="Select Difficulty"
+                               FontSize="32"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               HorizontalTextAlignment="Center"
+                               Margin="0,0,0,12" />
+                    <Button x:Name="EasyButton" HorizontalAlignment="Stretch" Padding="24,14" FontSize="22" HorizontalContentAlignment="Center">
+                        <TextBlock>
+                            <Underline><Run Text="E" FontWeight="Bold" /></Underline><Run Text="asy" />
+                        </TextBlock>
+                    </Button>
+                    <Button x:Name="NormalButton" HorizontalAlignment="Stretch" Padding="24,14" FontSize="22" HorizontalContentAlignment="Center">
+                        <TextBlock>
+                            <Underline><Run Text="N" FontWeight="Bold" /></Underline><Run Text="ormal" />
+                        </TextBlock>
+                    </Button>
+                    <Button x:Name="HardButton" HorizontalAlignment="Stretch" Padding="24,14" FontSize="22" HorizontalContentAlignment="Center">
+                        <TextBlock>
+                            <Underline><Run Text="H" FontWeight="Bold" /></Underline><Run Text="ard" />
+                        </TextBlock>
+                    </Button>
                 </StackPanel>
             </Border>
         </Grid>

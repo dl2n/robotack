@@ -29,14 +29,24 @@ public record LevelConfig
     /// <summary>Number of lives the player starts with.</summary>
     public int StartingLives { get; init; } = 3;
 
+    /// <summary>Display name for the difficulty preset.</summary>
+    public string DifficultyName { get; init; } = "Normal";
+
     /// <summary>
     /// Computes the number of robots for a given level number.
     /// </summary>
     public int RobotCountForLevel(int level) =>
         InitialRobotCount + (level - 1) * RobotsPerLevel;
 
-    /// <summary>
-    /// Default configuration with initial fun-factor values.
-    /// </summary>
+    /// <summary>Default (Normal) configuration.</summary>
     public static LevelConfig Default { get; } = new();
+
+    /// <summary>Easy: 5 shots per level.</summary>
+    public static LevelConfig Easy { get; } = new() { ShotsPerLevel = 5, DifficultyName = "Easy" };
+
+    /// <summary>Normal: 1 shot per level.</summary>
+    public static LevelConfig Normal { get; } = Default;
+
+    /// <summary>Hard: no shots.</summary>
+    public static LevelConfig Hard { get; } = new() { ShotsPerLevel = 0, DifficultyName = "Hard" };
 }

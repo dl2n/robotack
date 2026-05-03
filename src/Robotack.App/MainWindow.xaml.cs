@@ -9,12 +9,15 @@ using Windows.UI;
 
 namespace Robotack.App;
 
+public enum GamePhase { Selecting, Playing, GameOver }
+
 public sealed partial class MainWindow : Window
 {
     private GameState _game = null!;
-    private readonly LevelConfig _config = LevelConfig.Default;
+    private LevelConfig _config = LevelConfig.Normal;
     private bool _helpVisible = true;
-    private bool _animating; // true while shot animation is in progress
+    private bool _animating;
+    private GamePhase _phase = GamePhase.Selecting;
 
     // Computed on each resize
     private double _cellSize;
@@ -24,19 +27,48 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        StartNewGame();
+
+        EasyButton.Click += (_, _) => SelectDifficulty(LevelConfig.Easy);
+        NormalButton.Click += (_, _) => SelectDifficulty(LevelConfig.Normal);
+        HardButton.Click += (_, _) => SelectDifficulty(LevelConfig.Hard);
 
         Content.KeyDown += OnKeyDown;
         Content.Focus(FocusState.Programmatic);
 
         GameCanvas.SizeChanged += (_, _) => RecalcLayout();
+
+        ShowDifficultySelector();
+    }
+
+    private void ShowDifficultySelector()
+    {
+        _phase = GamePhase.Selecting;
+        DifficultyOverlay.Visibility = Visibility.Visible;
+        GameOverOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void SelectDifficulty(LevelConfig config)
+    {
+        _config = config;
+        DifficultyOverlay.Visibility = Visibility.Collapsed;
+        StartNewGame();
+        Content.Focus(FocusState.Programmatic);
     }
 
     private void StartNewGame()
     {
         _game = new GameState(_config);
         _game.StartLevel(1);
+        _phase = GamePhase.Playing;
         GameOverOverlay.Visibility = Visibility.Collapsed;
+        DifficultyOverlay.Visibility = Visibility.Collapsed;
+
+        // Hard mode: hide shots UI
+        bool showShots = _config.ShotsPerLevel > 0;
+        ShotsText.Visibility = showShots ? Visibility.Visible : Visibility.Collapsed;
+        ShootHelpRun.Text = showShots ? "  [Shift] Shoot" : "";
+
+        DifficultyText.Text = _config.DifficultyName;
         UpdateStatusBar();
         RecalcLayout();
     }
@@ -61,9 +93,9 @@ public sealed partial class MainWindow : Window
 
     private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
-        if (_animating) return; // ignore input during shot animation
+        if (_animating) return;
 
-        // Backslash toggles help box
+        // Backslash toggles help box in any phase
         if (e.Key == (VirtualKey)0xDC)
         {
             _helpVisible = !_helpVisible;
@@ -71,13 +103,32 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Restart key during game-over
-        if (_game.IsGameOver)
+        // E/N/H to select difficulty (during Selecting or GameOver)
+        if (_phase == GamePhase.Selecting || _phase == GamePhase.GameOver)
         {
-            if (e.Key == VirtualKey.R)
+            LevelConfig? picked = e.Key switch
+            {
+                VirtualKey.E => LevelConfig.Easy,
+                VirtualKey.N => LevelConfig.Normal,
+                VirtualKey.H => LevelConfig.Hard,
+                _ => null,
+            };
+            if (picked is not null)
+            {
+                SelectDifficulty(picked);
+                return;
+            }
+
+            // R to restart same difficulty (GameOver only)
+            if (_phase == GamePhase.GameOver && e.Key == VirtualKey.R)
+            {
                 StartNewGame();
+                return;
+            }
             return;
         }
+
+        // --- Playing phase ---
 
         // Teleport
         if (e.Key == VirtualKey.T)
@@ -156,6 +207,7 @@ public sealed partial class MainWindow : Window
 
         if (_game.IsGameOver)
         {
+            _phase = GamePhase.GameOver;
             GameOverOverlay.Visibility = Visibility.Visible;
         }
         else if (_game.IsLevelComplete)
