@@ -75,22 +75,33 @@ public sealed partial class MainWindow : Window
 
     private void RecalcLayout()
     {
-        if (_game is null) return;
-
         double availW = GameCanvas.ActualWidth;
         double availH = GameCanvas.ActualHeight;
         if (availW <= 0 || availH <= 0) return;
 
+        // Use board dimensions from game, or default config if no game yet
+        int boardW = _game?.Board.Width ?? _config.BoardWidth;
+        int boardH = _game?.Board.Height ?? _config.BoardHeight;
+
         // Uniform scaling — pick the smaller ratio, floor to integer for crisp pixels
-        _cellSize = Math.Floor(Math.Min(availW / _game.Board.Width, availH / _game.Board.Height));
+        _cellSize = Math.Floor(Math.Min(availW / boardW, availH / boardH));
         if (_cellSize < 2) _cellSize = 2;
 
-        double boardW = _game.Board.Width * _cellSize;
-        double boardH = _game.Board.Height * _cellSize;
-        _offsetX = (availW - boardW) / 2;
-        _offsetY = (availH - boardH) / 2;
+        double totalW = boardW * _cellSize;
+        double totalH = boardH * _cellSize;
+        _offsetX = (availW - totalW) / 2;
+        _offsetY = (availH - totalH) / 2;
 
-        Render();
+        if (_game is not null)
+            Render();
+        else
+            DrawGridOnly(boardW, boardH);
+    }
+
+    private void DrawGridOnly(int boardW, int boardH)
+    {
+        GameCanvas.Children.Clear();
+        DrawGridLines(boardW, boardH, _cellSize);
     }
 
     private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
@@ -249,7 +260,7 @@ public sealed partial class MainWindow : Window
         var board = _game.Board;
         double cs = _cellSize;
 
-        DrawGridLines(board, cs);
+        DrawGridLines(_game.Board.Width, _game.Board.Height, cs);
 
         // Draw board cells (obstacles, junk piles)
         for (int y = 0; y < board.Height; y++)
@@ -293,39 +304,42 @@ public sealed partial class MainWindow : Window
         GameCanvas.Children.Add(playerRect);
     }
 
-    private void DrawGridLines(Board board, double cs)
+    private void DrawGridLines(int boardW, int boardH, double cs)
     {
         var brush = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)); // ~10% white
+        var edgeBrush = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)); // ~31% white
 
-        double boardW = board.Width * cs;
-        double boardH = board.Height * cs;
+        double totalW = boardW * cs;
+        double totalH = boardH * cs;
 
         // Vertical lines
-        for (int x = 0; x <= board.Width; x++)
+        for (int x = 0; x <= boardW; x++)
         {
+            bool isEdge = x == 0 || x == boardW;
             var line = new Line
             {
                 X1 = _offsetX + x * cs,
                 Y1 = _offsetY,
                 X2 = _offsetX + x * cs,
-                Y2 = _offsetY + boardH,
-                Stroke = brush,
-                StrokeThickness = 0.5,
+                Y2 = _offsetY + totalH,
+                Stroke = isEdge ? edgeBrush : brush,
+                StrokeThickness = isEdge ? 1.0 : 0.5,
             };
             GameCanvas.Children.Add(line);
         }
 
         // Horizontal lines
-        for (int y = 0; y <= board.Height; y++)
+        for (int y = 0; y <= boardH; y++)
         {
+            bool isEdge = y == 0 || y == boardH;
             var line = new Line
             {
                 X1 = _offsetX,
                 Y1 = _offsetY + y * cs,
-                X2 = _offsetX + boardW,
+                X2 = _offsetX + totalW,
                 Y2 = _offsetY + y * cs,
-                Stroke = brush,
-                StrokeThickness = 0.5,
+                Stroke = isEdge ? edgeBrush : brush,
+                StrokeThickness = isEdge ? 1.0 : 0.5,
             };
             GameCanvas.Children.Add(line);
         }

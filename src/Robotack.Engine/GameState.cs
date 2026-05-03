@@ -85,6 +85,7 @@ public class GameState
 
         PlayerPosition = emptyPositions[_rng.Next(emptyPositions.Count)];
 
+        // >>
         // Robots still move after teleport
         ExecuteRobotTurn();
         return true;
@@ -153,16 +154,19 @@ public class GameState
     {
         var result = GameRules.ResolveTurn(Board, PlayerPosition, _robots);
         _robots = result.SurvivingRobots;
-        Score += result.DestroyedCount;
 
         if (result.PlayerHit)
         {
+            // Player dies — no points scored this turn
             Lives--;
             if (!IsGameOver)
             {
-                // Respawn on the current level
                 StartLevel(Level);
             }
+        }
+        else
+        {
+            Score += result.DestroyedCount;
         }
     }
 
@@ -176,12 +180,41 @@ public class GameState
             for (int y = 0; y < Board.Height; y++)
             {
                 var pos = new Position(x, y);
-                if (Board.IsEmpty(pos) && !robotSet.Contains(pos) && pos != PlayerPosition)
+                if (Board.IsEmpty(pos) && !robotSet.Contains(pos) && pos != PlayerPosition
+                    && !HasAdjacentRobot(pos, robotSet))
                     empty.Add(pos);
             }
         }
 
+        // Fall back to any empty cell if no safe positions exist
+        if (empty.Count == 0)
+        {
+            for (int x = 0; x < Board.Width; x++)
+            {
+                for (int y = 0; y < Board.Height; y++)
+                {
+                    var pos = new Position(x, y);
+                    if (Board.IsEmpty(pos) && !robotSet.Contains(pos) && pos != PlayerPosition)
+                        empty.Add(pos);
+                }
+            }
+        }
+
         return empty;
+    }
+
+    private static bool HasAdjacentRobot(Position pos, HashSet<Position> robots)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                if (dx == 0 && dy == 0) continue;
+                if (robots.Contains(new Position(pos.X + dx, pos.Y + dy)))
+                    return true;
+            }
+        }
+        return false;
     }
 }
 
