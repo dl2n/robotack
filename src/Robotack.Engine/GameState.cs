@@ -77,11 +77,11 @@ public class GameState
         if (IsGameOver || TeleportsRemaining <= 0)
             return false;
 
-        TeleportsRemaining--;
-
         var emptyPositions = FindEmptyPositions();
         if (emptyPositions.Count == 0)
             return false;
+
+        TeleportsRemaining--;
 
         PlayerPosition = emptyPositions[_rng.Next(emptyPositions.Count)];
 

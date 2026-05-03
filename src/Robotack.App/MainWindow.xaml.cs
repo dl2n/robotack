@@ -93,7 +93,11 @@ public sealed partial class MainWindow : Window
         _offsetY = (availH - totalH) / 2;
 
         if (_game is not null)
+        {
+            if (_animating)
+                return; // don't clear the canvas mid-animation
             Render();
+        }
         else
             DrawGridOnly(boardW, boardH);
     }
