@@ -169,7 +169,7 @@ public sealed partial class MainWindow : Window
                 var shotResult = _game.TryShoot(direction.Value);
                 if (shotResult is not null && shotResult.Path.Count > 0)
                 {
-                    _ = AnimateShotAsync(shotResult);
+                    AnimateShot(shotResult);
                     return;
                 }
                 AfterMove();
@@ -182,7 +182,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async System.Threading.Tasks.Task AnimateShotAsync(ShotResult shot)
+    private void AnimateShot(ShotResult shot)
     {
         _animating = true;
         double cs = _cellSize;
@@ -197,20 +197,33 @@ public sealed partial class MainWindow : Window
         };
         GameCanvas.Children.Add(dot);
 
-        foreach (var pos in shot.Path)
+        int stepIndex = 0;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+
+        timer.Tick += (_, _) =>
         {
-            Canvas.SetLeft(dot, _offsetX + pos.X * cs + dotOffset);
-            Canvas.SetTop(dot, _offsetY + pos.Y * cs + dotOffset);
-            await System.Threading.Tasks.Task.Delay(150);
-        }
+            if (stepIndex < shot.Path.Count)
+            {
+                var pos = shot.Path[stepIndex];
+                Canvas.SetLeft(dot, _offsetX + pos.X * cs + dotOffset);
+                Canvas.SetTop(dot, _offsetY + pos.Y * cs + dotOffset);
+                stepIndex++;
+            }
+            else
+            {
+                timer.Stop();
+                GameCanvas.Children.Remove(dot);
+                _animating = false;
+                AfterMove();
+            }
+        };
 
-        if (shot.HitPosition is not null)
-            await System.Threading.Tasks.Task.Delay(100);
-
-        GameCanvas.Children.Remove(dot);
-        _animating = false;
-
-        AfterMove();
+        // Show first position immediately, then tick for the rest
+        var firstPos = shot.Path[0];
+        Canvas.SetLeft(dot, _offsetX + firstPos.X * cs + dotOffset);
+        Canvas.SetTop(dot, _offsetY + firstPos.Y * cs + dotOffset);
+        stepIndex = 1;
+        timer.Start();
     }
 
     private void AfterMove()
