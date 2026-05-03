@@ -11,17 +11,61 @@
         </Grid.RowDefinitions>
 
         <!-- Status Bar -->
-        <Border Grid.Row="0" Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}" Padding="12,8">
-            <StackPanel Orientation="Horizontal" Spacing="24">
-                <TextBlock x:Name="ScoreText" Text="Score: 0" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="LivesText" Text="Lives: 3" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="LevelText" Text="Level: 1" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="TeleportsText" Text="Teleports: 3" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="StatusText" Text="Use hjklyubn to move, . to wait, t to teleport" FontSize="14" Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}" VerticalAlignment="Center" />
+        <Border Grid.Row="0" Background="{ThemeResource SystemControlBackgroundChromeMediumBrush}" Padding="12,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="32">
+                <TextBlock x:Name="ScoreText" Text="Score: 0" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="LivesText" Text="Lives: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="LevelText" Text="Level: 1" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="TeleportsText" Text="Teleports: 3" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <!-- Game Board -->
-        <Canvas x:Name="GameCanvas" Grid.Row="1" Background="#1a1a2e" />
+        <!-- Game Board Area -->
+        <Grid Grid.Row="1">
+            <Canvas x:Name="GameCanvas" Background="#1a1a2e" />
+
+            <!-- Help Box Overlay (lower-left) -->
+            <Border x:Name="HelpBox"
+                    Background="#991a1a2e"
+                    CornerRadius="8"
+                    Padding="16,12"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Margin="16,0,0,16">
+                <StackPanel>
+                    <TextBlock FontFamily="Consolas" FontSize="16" Foreground="#CCFFFFFF" TextAlignment="Center">
+                        <Run Text="  y k u" /><LineBreak />
+                        <Run Text="  h . l" /><LineBreak />
+                        <Run Text="  b j n" />
+                    </TextBlock>
+                    <TextBlock FontFamily="Consolas" FontSize="14" Foreground="#99FFFFFF" Margin="0,8,0,0">
+                        <Run Text="  t  Teleport" /><LineBreak />
+                        <Run Text="  \  Show/Hide Help" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- Game Over Overlay (centered) -->
+            <Border x:Name="GameOverOverlay"
+                    Background="#CC1a1a2e"
+                    CornerRadius="12"
+                    Padding="48,32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="GAME OVER"
+                               FontSize="48"
+                               FontWeight="Bold"
+                               Foreground="White"
+                               HorizontalTextAlignment="Center" />
+                    <TextBlock Text="Press R to restart"
+                               FontSize="18"
+                               Foreground="#AAFFFFFF"
+                               HorizontalTextAlignment="Center"
+                               Margin="0,24,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -11,37 +11,73 @@ namespace Robotack.App;
 
 public sealed partial class MainWindow : Window
 {
-    private const int CellSize = 14;
-
     private GameState _game = null!;
     private readonly LevelConfig _config = LevelConfig.Default;
+    private bool _helpVisible = true;
+
+    // Computed on each resize
+    private double _cellSize;
+    private double _offsetX;
+    private double _offsetY;
 
     public MainWindow()
     {
         InitializeComponent();
         StartNewGame();
 
-        // Handle keyboard input
         Content.KeyDown += OnKeyDown;
         Content.Focus(FocusState.Programmatic);
 
-        // Redraw on resize
-        GameCanvas.SizeChanged += (_, _) => Render();
+        GameCanvas.SizeChanged += (_, _) => RecalcLayout();
     }
 
     private void StartNewGame()
     {
         _game = new GameState(_config);
         _game.StartLevel(1);
+        GameOverOverlay.Visibility = Visibility.Collapsed;
         UpdateStatusBar();
+        RecalcLayout();
+    }
+
+    private void RecalcLayout()
+    {
+        double availW = GameCanvas.ActualWidth;
+        double availH = GameCanvas.ActualHeight;
+        if (availW <= 0 || availH <= 0) return;
+
+        // Uniform scaling — pick the smaller ratio, floor to integer for crisp pixels
+        _cellSize = Math.Floor(Math.Min(availW / _game.Board.Width, availH / _game.Board.Height));
+        if (_cellSize < 2) _cellSize = 2;
+
+        double boardW = _game.Board.Width * _cellSize;
+        double boardH = _game.Board.Height * _cellSize;
+        _offsetX = (availW - boardW) / 2;
+        _offsetY = (availH - boardH) / 2;
+
         Render();
     }
 
     private void OnKeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
     {
-        Direction? direction = MapKeyToDirection(e.Key);
+        // Backslash toggles help box
+        if (e.Key == (VirtualKey)0xDC)
+        {
+            _helpVisible = !_helpVisible;
+            HelpBox.Visibility = _helpVisible ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
 
-        if (direction is null && e.Key == VirtualKey.T)
+        // Restart key during game-over
+        if (_game.IsGameOver)
+        {
+            if (e.Key == VirtualKey.R)
+                StartNewGame();
+            return;
+        }
+
+        // Teleport
+        if (e.Key == VirtualKey.T)
         {
             if (_game.TeleportsRemaining > 0)
             {
@@ -51,10 +87,9 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (direction is null)
-            return;
-
-        if (_game.TryPlayerMove(direction.Value))
+        // Movement
+        Direction? direction = MapKeyToDirection(e.Key);
+        if (direction is not null && _game.TryPlayerMove(direction.Value))
         {
             AfterMove();
         }
@@ -67,26 +102,13 @@ public sealed partial class MainWindow : Window
 
         if (_game.IsGameOver)
         {
-            StatusText.Text = $"Game Over! Final Score: {_game.Score}. Press R to restart.";
-            Content.KeyDown -= OnKeyDown;
-            Content.KeyDown += OnRestartKey;
+            GameOverOverlay.Visibility = Visibility.Visible;
         }
         else if (_game.IsLevelComplete)
         {
             _game.StartLevel(_game.Level + 1);
             UpdateStatusBar();
             Render();
-            StatusText.Text = $"Level {_game.Level}! Robots: {_game.RobotCount}";
-        }
-    }
-
-    private void OnRestartKey(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
-    {
-        if (e.Key == VirtualKey.R)
-        {
-            Content.KeyDown -= OnRestartKey;
-            Content.KeyDown += OnKeyDown;
-            StartNewGame();
         }
     }
 
@@ -115,29 +137,33 @@ public sealed partial class MainWindow : Window
     private void Render()
     {
         GameCanvas.Children.Clear();
-
         var board = _game.Board;
+        double cs = _cellSize;
 
-        // Calculate offset to center the board
-        double boardPixelWidth = board.Width * CellSize;
-        double boardPixelHeight = board.Height * CellSize;
-        double offsetX = Math.Max(0, (GameCanvas.ActualWidth - boardPixelWidth) / 2);
-        double offsetY = Math.Max(0, (GameCanvas.ActualHeight - boardPixelHeight) / 2);
+        DrawGridLines(board, cs);
 
-        // Draw grid cells
+        // Draw board cells (obstacles, junk piles)
         for (int y = 0; y < board.Height; y++)
         {
             for (int x = 0; x < board.Width; x++)
             {
                 var pos = new Position(x, y);
                 var cellType = board[pos];
+                if (cellType == CellType.Empty) continue;
 
-                if (cellType == CellType.Empty)
-                    continue;
-
-                var rect = CreateCellRect(cellType);
-                Canvas.SetLeft(rect, offsetX + x * CellSize);
-                Canvas.SetTop(rect, offsetY + y * CellSize);
+                var rect = new Rectangle
+                {
+                    Width = cs - 1,
+                    Height = cs - 1,
+                    Fill = cellType switch
+                    {
+                        CellType.Obstacle => new SolidColorBrush(Colors.Gray),
+                        CellType.JunkPile => new SolidColorBrush(Colors.SaddleBrown),
+                        _ => new SolidColorBrush(Colors.Transparent),
+                    },
+                };
+                Canvas.SetLeft(rect, _offsetX + x * cs);
+                Canvas.SetTop(rect, _offsetY + y * cs);
                 GameCanvas.Children.Add(rect);
             }
         }
@@ -145,35 +171,61 @@ public sealed partial class MainWindow : Window
         // Draw robots
         foreach (var robotPos in _game.RobotPositions)
         {
-            var rect = CreateEntityRect(Colors.Red);
-            Canvas.SetLeft(rect, offsetX + robotPos.X * CellSize);
-            Canvas.SetTop(rect, offsetY + robotPos.Y * CellSize);
+            var rect = MakeEntityRect(cs, Colors.Red);
+            Canvas.SetLeft(rect, _offsetX + robotPos.X * cs);
+            Canvas.SetTop(rect, _offsetY + robotPos.Y * cs);
             GameCanvas.Children.Add(rect);
         }
 
         // Draw player on top
-        var playerRect = CreateEntityRect(Colors.LimeGreen);
-        Canvas.SetLeft(playerRect, offsetX + _game.PlayerPosition.X * CellSize);
-        Canvas.SetTop(playerRect, offsetY + _game.PlayerPosition.Y * CellSize);
+        var playerRect = MakeEntityRect(cs, Colors.LimeGreen);
+        Canvas.SetLeft(playerRect, _offsetX + _game.PlayerPosition.X * cs);
+        Canvas.SetTop(playerRect, _offsetY + _game.PlayerPosition.Y * cs);
         GameCanvas.Children.Add(playerRect);
     }
 
-    private Rectangle CreateCellRect(CellType cellType) => new()
+    private void DrawGridLines(Board board, double cs)
     {
-        Width = CellSize - 1,
-        Height = CellSize - 1,
-        Fill = cellType switch
-        {
-            CellType.Obstacle => new SolidColorBrush(Colors.Gray),
-            CellType.JunkPile => new SolidColorBrush(Colors.SaddleBrown),
-            _ => new SolidColorBrush(Colors.Transparent),
-        },
-    };
+        var brush = new SolidColorBrush(Color.FromArgb(24, 255, 255, 255)); // ~10% white
 
-    private static Rectangle CreateEntityRect(Color color) => new()
+        double boardW = board.Width * cs;
+        double boardH = board.Height * cs;
+
+        // Vertical lines
+        for (int x = 0; x <= board.Width; x++)
+        {
+            var line = new Line
+            {
+                X1 = _offsetX + x * cs,
+                Y1 = _offsetY,
+                X2 = _offsetX + x * cs,
+                Y2 = _offsetY + boardH,
+                Stroke = brush,
+                StrokeThickness = 0.5,
+            };
+            GameCanvas.Children.Add(line);
+        }
+
+        // Horizontal lines
+        for (int y = 0; y <= board.Height; y++)
+        {
+            var line = new Line
+            {
+                X1 = _offsetX,
+                Y1 = _offsetY + y * cs,
+                X2 = _offsetX + boardW,
+                Y2 = _offsetY + y * cs,
+                Stroke = brush,
+                StrokeThickness = 0.5,
+            };
+            GameCanvas.Children.Add(line);
+        }
+    }
+
+    private static Rectangle MakeEntityRect(double cs, Color color) => new()
     {
-        Width = CellSize - 1,
-        Height = CellSize - 1,
+        Width = cs - 1,
+        Height = cs - 1,
         Fill = new SolidColorBrush(color),
     };
 }
