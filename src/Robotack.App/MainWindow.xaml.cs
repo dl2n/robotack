@@ -240,10 +240,19 @@ public sealed partial class MainWindow : Window
     private void AnimateFreeze()
     {
         _animating = true;
+        int tickCount = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
 
         timer.Tick += (_, _) =>
         {
+            tickCount++;
+            // Speed up every 5 ticks: drop 20ms, floor at 60ms
+            if (tickCount % 5 == 0)
+            {
+                int ms = Math.Max(60, (int)timer.Interval.TotalMilliseconds - 20);
+                timer.Interval = TimeSpan.FromMilliseconds(ms);
+            }
+
             _game.TryPlayerMove(Direction.Stay);
             UpdateStatusBar();
             Render();
